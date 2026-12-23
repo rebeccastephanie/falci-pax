@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FALCI-PAX</title>
+<meta name="description" content="Tools and websites made by Rebecca Stephanie">
+
+<script>
+/* ============================================================
+   1. MY WEBSITES  -  EDIT HERE
+   To add a website: copy one { ... }, block, paste it below the
+   last one, and change the four lines. Keep the commas.
+   Order on the page: left, right, then the next row down.
+
+   target    the real website; the preview picture is taken from it
+   link      where people go when they click (your stats link)
+   title     bold text shown on hover
+   subtitle  smaller text shown on hover
+   ============================================================ */
+const SITES = [
+  {
+    target:   "https://rebeccastephanie.github.io/incubator/",
+    link:     "https://parasitologie.s.gy/shaker",
+    title:    "rebeccastephanie.github.io/incubator/",
+    subtitle: "I know you hate it when lines move when you move the cells in Excel!"
+  },
+  {
+    target:   "https://rebeccastephanie.github.io/fiji-script-customizer/",
+    link:     "https://parasitologie.s.gy/fiji",
+    title:    "rebeccastephanie.github.io/fiji-script-customizer/",
+    subtitle: "Scripts standardizes the processing and subjects them to less human (my) errors!"
+  },
+];
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap">
+
+<style>
+/* ============================================================
+   2. SIZES AND COLOURS  -  safe to change
+   ============================================================ */
+:root {
+  --top-height: 32vh;      /* height of the title part of the screen */
+  --footer-height: 44px;
+  --gap: 24px;             /* space between and around the docks */
+  --radius: 14px;          /* roundness of the dock corners */
+  --dock-padding: 3px;     /* space between dock border and preview */
+  --shrink: 0.97;          /* preview size on hover (1 = no shrinking) */
+  --page: #ffffff;
+  --ink: #000000;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  display: grid;
+  grid-template-rows: var(--top-height) minmax(0, 1fr) var(--footer-height);
+  overflow: hidden;        /* title and footer stay put, only <main> scrolls */
+  background: var(--page);
+  color: var(--ink);
+  font-family: Inter, "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+}
+
+/* Title */
+header {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 0 var(--gap); text-align: center;
+}
+h1 {
+  margin: 0; font-weight: 900; line-height: 1; letter-spacing: -0.045em;
+  font-size: min(13vw, 17vh, 170px); white-space: nowrap;
+}
+header p { margin: 1.1em 0 0; font-size: 15px; }
+
+/* Docks */
+main {
+  --peek: 0px;
+  overflow-y: auto; container-type: size;
+  scroll-snap-type: y proximity; scroll-padding: 2px;
+}
+main.more { --peek: 56px; }  /* more than one row: let the next row show a little */
+#docks {
+  display: grid; gap: var(--gap); justify-content: center;
+  padding: 2px var(--gap) var(--gap);
+  grid-template-columns: repeat(2, min(
+    (100cqw - 3 * var(--gap)) / 2,
+    max(260px, (100cqh - var(--gap) - var(--peek)) * 1.6)));
+}
+.dock {
+  position: relative; aspect-ratio: 16 / 10; padding: var(--dock-padding);
+  border: 0.5px solid var(--ink); border-radius: var(--radius);
+  scroll-snap-align: start;
+}
+.preview {
+  position: relative; width: 100%; height: 100%; overflow: hidden;
+  border-radius: calc(var(--radius) - var(--dock-padding));
+  background: #eeeeee; container-type: size;
+  transition: transform .3s ease;
+}
+.preview img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.preview iframe {
+  position: absolute; inset: 0 auto auto 0; width: 1280px; height: 800px; border: 0;
+  transform-origin: 0 0; pointer-events: none; background: #fff;
+}
+.veil {
+  position: absolute; inset: 0; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6em;
+  padding: 8%; text-align: center; color: #000;
+  background: rgba(255, 255, 255, .7);
+  opacity: 0; transition: opacity .3s ease;
+}
+.veil strong { font-weight: 700; font-size: clamp(14px, 3.4cqw, 24px); line-height: 1.25; overflow-wrap: anywhere; }
+.veil span   { font-size: clamp(12px, 2.3cqw, 16px); line-height: 1.45; max-width: 46ch; text-wrap: balance; }
+
+.dock a { position: absolute; inset: 0; z-index: 3; border-radius: inherit; }
+.dock a:focus-visible, .refresh:focus-visible { outline: 2px solid #000; outline-offset: 3px; }
+
+.dock:hover .preview, .dock:has(:focus-visible) .preview { transform: scale(var(--shrink)); }
+.dock:hover .veil, .dock:has(:focus-visible) .veil { opacity: 1; }
+
+.refresh {
+  position: absolute; right: 14px; bottom: 14px; z-index: 4;
+  width: 28px; height: 28px; padding: 6px; display: grid; place-items: center;
+  border: 0.5px solid #000; border-radius: 50%; background: #fff; color: #000; cursor: pointer;
+}
+.refresh:hover { background: #000; color: #fff; }
+.refresh svg { width: 100%; height: 100%; }
+.refresh.busy svg { animation: spin .9s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Footer */
+footer {
+  display: flex; align-items: center; justify-content: center;
+  padding: 0 var(--gap); font-size: 12px; text-align: center;
+}
+footer a { color: inherit; }
+
+/* Phones: one column */
+@media (max-width: 640px) {
+  :root { --top-height: 24vh; --gap: 16px; }
+  #docks { grid-template-columns: 100%; }
+}
+/* Touch screens cannot hover: always show the text in a strip */
+@media (hover: none) {
+  .veil { opacity: 1; inset: auto 0 0 0; align-items: flex-start; text-align: left; gap: .2em; padding: 10px 48px 10px 12px; background: rgba(255,255,255,.88); }
+  .dock:hover .preview, .dock:has(:focus-visible) .preview { transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>FALCI-PAX</h1>
+  <p>Tools and websites made by Rebecca Stephanie</p>
+</header>
+
+<main><div id="docks"></div></main>
+
+<!-- ============================================================
+     3. FOOTER  -  EDIT HERE
+     ============================================================ -->
+<footer>
+  <span>Created by Rebecca Stephanie, please contact <a href="mailto:r.stephanie@lumc.nl">r.stephanie@lumc.nl</a></span>
+</footer>
+
+<script>
+/* ============================================================
+   4. HOW IT WORKS  -  no need to edit
+   The preview is a small picture in the "previews" folder. GitHub
+   retakes it every week (.github/workflows/previews.yml).
+   No picture yet, or refresh button clicked: show the live site.
+   ============================================================ */
+function previewFile(site) {
+  return "previews/" + site.target.replace(/^https?:\/\//, "").replace(/[^a-z0-9]+/gi, "-").replace(/^-|-$/g, "") + ".jpg";
+}
+
+function make(tag, className, text) {
+  const el = document.createElement(tag);
+  if (className) el.className = className;
+  if (text) el.textContent = text;
+  return el;
+}
+
+function addDock(site) {
+  const dock = make("article", "dock");
+  const preview = make("div", "preview");
+  const veil = make("div", "veil");
+  veil.append(make("strong", "", site.title), make("span", "", site.subtitle));
+
+  const link = make("a");
+  link.href = site.link;
+  link.target = "_blank";
+  link.rel = "noopener";
+  link.setAttribute("aria-label", site.title + ". " + site.subtitle);
+
+  const refresh = make("button", "refresh");
+  refresh.type = "button";
+  refresh.title = "Refresh preview";
+  refresh.setAttribute("aria-label", "Refresh preview of " + site.title);
+  refresh.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3"/><path d="M20 4v7h-7"/></svg>';
+
+  const fit = () => {
+    const frame = preview.querySelector("iframe");
+    if (frame) frame.style.transform = "scale(" + preview.clientWidth / 1280 + ")";
+  };
+  new ResizeObserver(fit).observe(preview);
+
+  function showLive() {
+    refresh.classList.add("busy");
+    const frame = make("iframe");
+    frame.tabIndex = -1;
+    frame.inert = true;
+    frame.setAttribute("aria-hidden", "true");
+    frame.onload = () => {
+      preview.querySelectorAll("img, iframe").forEach(el => { if (el !== frame) el.remove(); });
+      refresh.classList.remove("busy");
+    };
+    frame.src = site.target;
+    preview.prepend(frame);
+    fit();
+  }
+  refresh.onclick = showLive;
+
+  const img = make("img");
+  img.alt = "";
+  img.loading = "lazy";
+  img.onerror = () => { img.remove(); showLive(); };
+  img.src = previewFile(site);
+
+  preview.append(img, veil);
+  dock.append(preview, link, refresh);
+  document.getElementById("docks").append(dock);
+}
+
+SITES.forEach(addDock);
+document.querySelector("main").classList.toggle("more", SITES.length > 2);
+</script>
+</body>
+</html>
