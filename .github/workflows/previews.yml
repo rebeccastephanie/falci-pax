@@ -1,0 +1,66 @@
+# Takes one picture of every website listed in index.html and saves it in
+# the "previews" folder. Runs every Monday morning, whenever index.html
+# changes, and when you press "Run workflow" in the Actions tab.
+name: Update previews
+
+on:
+  schedule:
+    - cron: "17 4 * * 1"
+  push:
+    paths: ["index.html", ".github/workflows/previews.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency: previews
+
+jobs:
+  previews:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - name: Take the pictures
+        shell: python
+        run: |
+          import datetime, pathlib
+          from playwright.sync_api import sync_playwright
+
+          pathlib.Path("previews").mkdir(exist_ok=True)
+          with sync_playwright() as p:
+              browser = p.chromium.launch(channel="chrome")
+              home = browser.new_page()
+              home.goto(pathlib.Path("index.html").resolve().as_uri(), wait_until="domcontentloaded")
+              sites = home.evaluate("SITES.map(s => [s.target, previewFile(s)])")
+              home.close()
+              for target, file in sites:
+                  page = browser.new_page(viewport={"width": 1280, "height": 800})
+                  try:
+                      reply = page.goto(target, wait_until="load", timeout=60000)
+                      if reply is None or not reply.ok:
+                          raise RuntimeError("the website did not answer normally")
+                      page.wait_for_timeout(5000)
+                      page.screenshot(path=file, type="jpeg", quality=80)
+                      print("Saved", file)
+                  except Exception as error:
+                      print(f"::warning::Kept the old picture for {target}: {error}")
+                  page.close()
+              browser.close()
+          pathlib.Path("previews/last-updated.txt").write_text(datetime.date.today().isoformat() + "\n")
+      - name: Save them in the repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add previews
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "Update previews"
+          git pull --rebase
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || echo "Pages will pick this up on its next build"
